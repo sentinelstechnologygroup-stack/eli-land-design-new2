@@ -1,0 +1,112 @@
+// src/api/base44Client.js
+// Local in-browser replacement for Base44 SDK (no server required).
+// Stores media records in localStorage and returns object URLs for uploads.
+
+const STORAGE_KEY = "eli_media_library_v2";
+
+/* Local DB helpers */
+function loadDB() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e) { return []; }
+}
+function saveDB(db) { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+
+/* Helpers */
+function makeId() {
+  return (crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36);
+}
+
+/* Media entity implementation */
+const Media = {
+  // optionally accept filter params but ignore for now
+  list: async (opts = {}) => {
+    const db = loadDB();
+    // keep newest first to match typical listing
+    return db.slice().sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+  },
+
+  create: async (payload) => {
+    const db = loadDB();
+    const record = {
+      id: makeId(),
+      createdAt: new Date().toISOString(),
+      status: payload.status || 'published',
+      title: payload.title || payload.name || '',
+      url: payload.url || payload.mediaUrl || '',
+      mimeType: payload.mimeType || '',
+      size: payload.size || 0,
+      metadata: payload.metadata || {},
+      ...payload
+    };
+    db.unshift(record);
+    saveDB(db);
+    return record;
+  },
+
+  update: async (id, updates = {}) => {
+    const db = loadDB();
+    const i = db.findIndex(r => r.id === id);
+    if (i === -1) throw new Error("Media not found");
+    db[i] = { ...db[i], ...updates, updatedAt: new Date().toISOString() };
+    saveDB(db);
+    return db[i];
+  },
+
+  delete: async (id) => {
+    const db = loadDB().filter(r => r.id !== id);
+    saveDB(db);
+    return true;
+  },
+
+  // convenience: filter -> returns list
+  filter: async (opts = {}) => Media.list(opts)
+};
+
+/* Upload shim - returns lightweight upload result */
+async function UploadFile({ file }) {
+  // Create an object URL so images/videos preview instantly.
+  // Note: object URLs are not persisted across browser sessions. Use real uploads for production.
+  const url = URL.createObjectURL(file);
+
+  // Save a small record automatically so uploads appear in library
+  const record = {
+    id: makeId(),
+    createdAt: new Date().toISOString(),
+    url,
+    name: file.name || '',
+    mimeType: file.type || '',
+    size: file.size || 0,
+    status: 'uploaded'
+  };
+
+  const db = loadDB();
+  db.unshift(record);
+  saveDB(db);
+
+  // Return shape similar to a remote upload result
+  return {
+    ok: true,
+    url,
+    name: record.name,
+    id: record.id,
+    mimeType: record.mimeType,
+    size: record.size
+  };
+}
+
+/* Auth shim (admin by default for local dev) */
+const auth = {
+  async me() { return { id: 'local-admin', name: 'Local Admin', role: 'admin' }; },
+  logout() { try { localStorage.removeItem('app_token'); } catch(e) {} },
+  redirectToLogin() { /* no-op in local dev */ }
+};
+
+/* Export compatibility layer used by the UI */
+export const base44 = {
+  entities: { Media },
+  integrations: { Core: { UploadFile } },
+  auth,
+  applogs: { logUserInApp: async () => {} }
+};
+
+export default base44;
