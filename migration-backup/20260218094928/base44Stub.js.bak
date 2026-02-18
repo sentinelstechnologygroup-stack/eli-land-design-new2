@@ -1,8 +1,0 @@
-﻿// temporary stub for removed Base44 SDK. Replace with real implementations as needed.
-export const base44 = {
-  init: () => Promise.resolve(),
-  on: () => {},
-  off: () => {},
-  get: () => {}
-}
-export default base44

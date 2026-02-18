@@ -1,2 +1,0 @@
-src/lib/AuthContext.jsx
-src/lib/AuthContext.jsx

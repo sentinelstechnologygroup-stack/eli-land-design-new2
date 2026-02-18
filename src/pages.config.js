@@ -60,7 +60,6 @@ import GalleryCollection from './pages/GalleryCollection';
 import Home from './pages/Home';
 import ProjectDetail from './pages/ProjectDetail';
 import Projects from './pages/Projects';
-import AdminMedia from './pages/AdminMedia';
 import __Layout from './Layout.jsx';
 
 
@@ -77,9 +76,7 @@ export const PAGES = {
     "GalleryCollection": GalleryCollection,
     "Home": Home,
     "ProjectDetail": ProjectDetail,
-    "Projects": Projects,
-    "AdminMedia": AdminMedia,
-}
+    "Projects": Projects,}
 
 export const pagesConfig = {
     mainPage: "Home",
